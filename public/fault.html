@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>故障注入端 · 信源监控系统</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/roles.css">
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
+          <rect x="3" y="3.5" width="7.5" height="6.5" rx="1.2"/>
+          <rect x="13.5" y="3.5" width="7.5" height="6.5" rx="1.2"/>
+          <rect x="3" y="13.5" width="7.5" height="7" rx="1.2"/>
+          <rect x="13.5" y="13.5" width="7.5" height="7" rx="1.2"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <h1>信源监控系统</h1>
+        <p>双设备联机 · 故障注入端</p>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <span class="role-badge role-fault">故障注入端</span>
+      <div class="sys-chip" id="connChip">
+        <span class="sys-dot"></span>
+        <span id="connText" data-conn-text>正在连接…</span>
+      </div>
+      <div class="clock">
+        <span id="clockTime">--:--:--</span>
+        <span id="clockDate">----</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="main fault-main">
+
+    <section class="card fault-hero">
+      <div class="hero-copy">
+        <span class="eyebrow">FAULT INJECTION · DEVICE A</span>
+        <h2>故障注入控制台</h2>
+        <p>在本设备生成故障，信号切换端会实时收到相同状态；由切换端负责主/备路输出与故障处理。</p>
+      </div>
+      <div class="output-readout">
+        <div class="or-top"><span class="live-dot"></span>当前输出 <small>由切换端控制</small></div>
+        <div class="or-main">
+          <strong id="outPath">主路</strong>
+          <span class="or-channel" id="outChannel">通道1</span>
+        </div>
+        <div class="or-status">
+          <span class="out-dot" id="outDot"></span>
+          <span id="outStatus">等待同步…</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="fault-grid">
+      <section class="card action-card">
+        <div class="card-head">
+          <h3>故障生成</h3>
+          <span class="panel-en">INJECT</span>
+        </div>
+        <p class="card-desc">随机故障从文档规定的 5 种组合中产生；指定故障可多选主路、备路、卫星信号中断。</p>
+        <div class="action-stack">
+          <button class="btn btn-primary btn-xl" id="randomBtn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3.5" y="3.5" width="17" height="17" rx="4"/>
+              <circle cx="8.5" cy="8.5" r="1.2" fill="currentColor" stroke="none"/>
+              <circle cx="15.5" cy="8.5" r="1.2" fill="currentColor" stroke="none"/>
+              <circle cx="8.5" cy="15.5" r="1.2" fill="currentColor" stroke="none"/>
+              <circle cx="15.5" cy="15.5" r="1.2" fill="currentColor" stroke="none"/>
+            </svg>
+            生成随机故障
+          </button>
+          <button class="btn btn-secondary btn-xl" id="specBtn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+              <path d="M5 7h14M5 12h14M5 17h14"/>
+              <circle cx="9" cy="7" r="2.1" fill="#0d1517"/>
+              <circle cx="15" cy="12" r="2.1" fill="#0d1517"/>
+              <circle cx="10.5" cy="17" r="2.1" fill="#0d1517"/>
+            </svg>
+            生成指定故障
+          </button>
+          <button class="btn btn-ghost" id="resetBtn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/>
+            </svg>
+            全部复位
+          </button>
+        </div>
+        <p class="tiny-note">故障生成后，多画面、故障原因和操作记录会在两台设备间同步。</p>
+      </section>
+
+      <section class="card state-card">
+        <div class="card-head">
+          <h3>当前状态</h3>
+          <span class="mini-pill" id="faultPill">0 项异常</span>
+        </div>
+
+        <div class="state-block">
+          <span class="state-label">故障项</span>
+          <div class="reason-chips" id="faultChips">
+            <span class="chip ok">无故障</span>
+          </div>
+        </div>
+
+        <div class="state-block">
+          <span class="state-label">影响说明</span>
+          <div class="impact" id="impact">等待联机服务同步当前状态…</div>
+        </div>
+
+        <div class="peer-hint" id="peerHint">等待信号切换端接入…</div>
+      </section>
+    </div>
+
+    <section class="card log-card">
+      <div class="card-head">
+        <h3>操作记录</h3>
+        <span class="panel-en">SHARED EVENT LOG</span>
+      </div>
+      <ol class="log-list" id="logList">
+        <li class="log-empty">等待操作…</li>
+      </ol>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <span>故障注入端</span>
+    <span class="sep">·</span>
+    <span id="presenceText">等待连接…</span>
+    <span class="footer-right">联机服务 <span id="serverHost">—</span></span>
+  </footer>
+</div>
+
+<div class="modal-layer" id="modalLayer" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-head">
+      <h3 id="modalTitle">生成指定故障</h3>
+      <button class="icon-btn" id="modalClose" type="button" aria-label="关闭">×</button>
+    </div>
+    <p class="modal-desc">可多选。确认后将根据所选故障与切换端当前输出信号刷新多画面。</p>
+
+    <div class="fault-options" id="faultOptions">
+      <label class="fault-option">
+        <input type="checkbox" value="main">
+        <span class="check" aria-hidden="true"></span>
+        <span class="opt-txt"><b>主路中断</b><small>主路信源与主路链路中断</small></span>
+      </label>
+      <label class="fault-option">
+        <input type="checkbox" value="backup">
+        <span class="check" aria-hidden="true"></span>
+        <span class="opt-txt"><b>备路中断</b><small>备路信源与备路链路中断</small></span>
+      </label>
+      <label class="fault-option">
+        <input type="checkbox" value="satellite">
+        <span class="check" aria-hidden="true"></span>
+        <span class="opt-txt"><b>卫星信号中断</b><small>卫星信源与卫星垫播源中断</small></span>
+      </label>
+    </div>
+
+    <div class="modal-note">切换端当前输出：<b id="modalOut">主路</b> · <span id="modalCh">通道1</span></div>
+
+    <div class="modal-actions">
+      <span class="modal-tip" id="modalTip">请至少选择一项故障</span>
+      <button class="btn btn-ghost" id="modalCancel" type="button">取消</button>
+      <button class="btn btn-primary" id="modalApply" type="button" disabled>确认下发</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/model.js"></script>
+<script src="js/net.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/fault.js"></script>
+</body>
+</html>

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>双设备联机 · 信源监控系统</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/roles.css">
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
+          <rect x="3" y="3.5" width="7.5" height="6.5" rx="1.2"/>
+          <rect x="13.5" y="3.5" width="7.5" height="6.5" rx="1.2"/>
+          <rect x="3" y="13.5" width="7.5" height="7" rx="1.2"/>
+          <rect x="13.5" y="13.5" width="7.5" height="7" rx="1.2"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <h1>信源监控系统</h1>
+        <p>双设备联机 · 故障注入 + 信号切换</p>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <span class="role-badge role-net">联机演示</span>
+      <div class="sys-chip" id="connChip">
+        <span class="sys-dot"></span>
+        <span id="connText" data-conn-text>正在连接…</span>
+      </div>
+      <div class="clock">
+        <span id="clockTime">--:--:--</span>
+        <span id="clockDate">----</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="main landing-main">
+
+    <section class="landing-hero">
+      <span class="eyebrow">DUAL-DEVICE CONTROL · LAN DEMO</span>
+      <h2>一台设备注入故障<br>另一台设备切换信号</h2>
+      <p>两台设备通过本机联机服务共享同一份信源状态。故障注入端负责制造异常，信号切换端负责查看多画面并完成主/备路倒换。</p>
+      <div class="hero-tags">
+        <span class="hero-tag"><i class="lg-dot ok"></i>实时状态同步</span>
+        <span class="hero-tag"><i class="lg-dot bad"></i>多画面联动</span>
+        <span class="hero-tag"><i class="lg-dot fill"></i>备路/卫星垫播</span>
+      </div>
+    </section>
+
+    <div class="role-cards">
+      <a class="role-card role-card-fault" href="/fault" target="_blank" rel="noopener">
+        <span class="role-kicker">DEVICE A · FAULT</span>
+        <div class="role-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
+            <path d="M13 2 4.5 13.5H11l-1 8.5L19 10h-6.5L13 2Z"/>
+          </svg>
+        </div>
+        <h3>故障注入端</h3>
+        <p>生成随机故障或指定故障，控制主路、备路、卫星信号中断，观察切换端的实时联动。</p>
+        <span class="role-link">打开故障控制台 <span aria-hidden="true">→</span></span>
+      </a>
+
+      <a class="role-card role-card-switch" href="/switch" target="_blank" rel="noopener">
+        <span class="role-kicker">DEVICE B · SWITCH</span>
+        <div class="role-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 7h13M13 3l4 4-4 4"/>
+            <path d="M20 17H7M11 13l-4 4 4 4"/>
+          </svg>
+        </div>
+        <h3>信号切换端</h3>
+        <p>查看 16:9 多画面监视墙，通过 A/B 双键切换播出路，查看中断时间与切换动作记录。</p>
+        <span class="role-link">打开信号切换台 <span aria-hidden="true">→</span></span>
+      </a>
+    </div>
+
+    <section class="card server-box">
+      <div class="server-copy">
+        <div class="card-head">
+          <h3>联机服务地址</h3>
+          <span class="panel-en">LAN SERVER</span>
+        </div>
+        <p class="server-current">当前访问：<code id="origin">—</code></p>
+        <div class="url-list" id="lanList">正在检测局域网地址…</div>
+        <p class="tiny-note">两台设备需连接同一局域网。若另一台设备打不开，请检查防火墙是否允许 Node.js 访问专用网络。</p>
+      </div>
+      <div class="server-meta">
+        <div class="meta-cell"><b id="onlineCount">0</b><small>在线设备</small></div>
+        <div class="meta-cell"><b id="version">0</b><small>状态版本</small></div>
+        <div class="meta-cell"><b id="stateSummary">—</b><small>当前输出</small></div>
+      </div>
+    </section>
+
+    <section class="steps-card">
+      <h3>联机步骤</h3>
+      <ol class="steps">
+        <li><span>01</span><p>在任意一台电脑运行 <code>start.bat</code>，启动联机服务。</p></li>
+        <li><span>02</span><p>两台设备浏览器打开上方局域网地址（例如 <code>http://192.168.1.10:8080/</code>）。</p></li>
+        <li><span>03</span><p>设备 A 打开「故障注入端」，设备 B 打开「信号切换端」。</p></li>
+        <li><span>04</span><p>在切换端确认输出路，在故障端生成故障；多画面、故障原因与操作记录实时同步。</p></li>
+      </ol>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <span>双设备联机演示</span>
+    <span class="sep">·</span>
+    <span id="presenceText">等待连接…</span>
+    <span class="footer-right">信源监控系统 · LAN</span>
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/model.js"></script>
+<script src="js/net.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/index.js"></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "name": "source-monitor-lan",
+  "version": "1.0.0",
+  "private": true,
+  "description": "双设备联机版信源监控模拟：一台设备注入故障，另一台设备切换信号并查看多画面",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
