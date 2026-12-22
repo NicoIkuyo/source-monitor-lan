@@ -62,43 +62,78 @@
       </div>
     </section>
 
-    <div class="fault-grid">
-      <section class="card action-card">
-        <div class="card-head">
-          <h3>故障生成</h3>
-          <span class="panel-en">INJECT</span>
-        </div>
-        <p class="card-desc">随机故障从文档规定的 5 种组合中产生；指定故障可多选主路、备路、卫星信号中断。</p>
-        <div class="action-stack">
-          <button class="btn btn-primary btn-xl" id="randomBtn" type="button">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
-              <rect x="3.5" y="3.5" width="17" height="17" rx="4"/>
-              <circle cx="8.5" cy="8.5" r="1.2" fill="currentColor" stroke="none"/>
-              <circle cx="15.5" cy="8.5" r="1.2" fill="currentColor" stroke="none"/>
-              <circle cx="8.5" cy="15.5" r="1.2" fill="currentColor" stroke="none"/>
-              <circle cx="15.5" cy="15.5" r="1.2" fill="currentColor" stroke="none"/>
-            </svg>
-            生成随机故障
-          </button>
-          <button class="btn btn-secondary btn-xl" id="specBtn" type="button">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-              <path d="M5 7h14M5 12h14M5 17h14"/>
-              <circle cx="9" cy="7" r="2.1" fill="#0d1517"/>
-              <circle cx="15" cy="12" r="2.1" fill="#0d1517"/>
-              <circle cx="10.5" cy="17" r="2.1" fill="#0d1517"/>
-            </svg>
-            生成指定故障
-          </button>
-          <button class="btn btn-ghost" id="resetBtn" type="button">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/>
-            </svg>
-            全部复位
-          </button>
-        </div>
-        <p class="tiny-note">故障生成后，多画面、故障原因和操作记录会在两台设备间同步。</p>
-      </section>
+    <section class="card action-card">
+      <div class="card-head">
+        <h3>故障生成</h3>
+        <span class="panel-en">INJECT</span>
+      </div>
+      <p class="card-desc">随机故障从文档规定的 5 种组合中产生；指定故障可多选主路、备路、卫星信号中断；也可按频点分别中断主路或备路。</p>
 
+      <div class="fault-builder">
+        <div class="fault-builder-actions">
+          <div class="builder-label">
+            <span>整路 / 组合故障</span>
+            <span class="builder-label-en">ALL-PATH</span>
+          </div>
+          <div class="action-stack">
+            <button class="btn btn-primary btn-xl" id="randomBtn" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3.5" y="3.5" width="17" height="17" rx="4"/>
+                <circle cx="8.5" cy="8.5" r="1.2" fill="currentColor" stroke="none"/>
+                <circle cx="15.5" cy="8.5" r="1.2" fill="currentColor" stroke="none"/>
+                <circle cx="8.5" cy="15.5" r="1.2" fill="currentColor" stroke="none"/>
+                <circle cx="15.5" cy="15.5" r="1.2" fill="currentColor" stroke="none"/>
+              </svg>
+              生成随机故障
+            </button>
+            <button class="btn btn-secondary btn-xl" id="specBtn" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                <path d="M5 7h14M5 12h14M5 17h14"/>
+                <circle cx="9" cy="7" r="2.1" fill="#0d1517"/>
+                <circle cx="15" cy="12" r="2.1" fill="#0d1517"/>
+                <circle cx="10.5" cy="17" r="2.1" fill="#0d1517"/>
+              </svg>
+              生成指定故障
+            </button>
+            <button class="btn btn-ghost" id="resetBtn" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/>
+              </svg>
+              全部复位
+            </button>
+          </div>
+          <p class="tiny-note">故障生成后，多画面与操作记录会同步到两台设备。</p>
+        </div>
+
+        <div class="freq-subsection">
+          <div class="freq-subhead">
+            <h4>按频点故障</h4>
+            <span class="panel-en">FREQUENCY FAULT</span>
+          </div>
+          <p class="freq-desc">主路、备路各一套：点击频点即在该路中断该频点，再次点击恢复。频点名称、影响频道与画面格依据《重要频点故障模式》。</p>
+          <div class="freq-paths">
+            <div class="freq-path" data-path="main">
+              <div class="freq-path-head">
+                <span class="freq-path-name">主路频点</span>
+                <span class="freq-path-note">MAIN · CH-1</span>
+              </div>
+              <div class="freq-keys" id="freqKeysMain"></div>
+            </div>
+            <div class="freq-path" data-path="backup">
+              <div class="freq-path-head">
+                <span class="freq-path-name">备路频点</span>
+                <span class="freq-path-note">BACKUP · CH-2</span>
+              </div>
+              <div class="freq-keys" id="freqKeysBackup"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="freq-legend" id="freqLegend"></div>
+    </section>
+
+    <div class="fault-detail-grid">
       <section class="card state-card">
         <div class="card-head">
           <h3>当前状态</h3>
@@ -119,17 +154,17 @@
 
         <div class="peer-hint" id="peerHint">等待信号切换端接入…</div>
       </section>
-    </div>
 
-    <section class="card log-card">
-      <div class="card-head">
-        <h3>操作记录</h3>
-        <span class="panel-en">SHARED EVENT LOG</span>
-      </div>
-      <ol class="log-list" id="logList">
-        <li class="log-empty">等待操作…</li>
-      </ol>
-    </section>
+      <section class="card log-card">
+        <div class="card-head">
+          <h3>操作记录</h3>
+          <span class="panel-en">SHARED EVENT LOG</span>
+        </div>
+        <ol class="log-list" id="logList">
+          <li class="log-empty">等待操作…</li>
+        </ol>
+      </section>
+    </div>
 
   </main>
 
@@ -179,6 +214,7 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script src="js/frequency.js"></script>
 <script src="js/model.js"></script>
 <script src="js/net.js"></script>
 <script src="js/ui.js"></script>

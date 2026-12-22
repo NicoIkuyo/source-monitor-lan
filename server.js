@@ -4,6 +4,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const FREQ = require('./public/js/frequency.js');
 
 const PORT = Number.parseInt(process.env.PORT || '8080', 10) || 8080;
 const HOST = '0.0.0.0';
@@ -18,36 +19,70 @@ const FAULT_LABELS = {
   satellite: '卫星信号中断'
 };
 
-/* 画面格定义：与 public/js/model.js 的 30 个格子保持一致 */
+/* 频点 → 画面格分组（与 public/js/model.js 保持一致） */
+const FREQ_TILE_GROUPS = {
+  main1: 'zhongyi',
+  main1Hd: 'zhongyi',
+  mainCenter: 'zhongyi',
+  backup1: 'zhongyi',
+  backup1Hd: 'zhongyi',
+  backupCenter: 'zhongyi',
+  programMini: 'zhongyi',
+  program: 'zhongyi',
+  main2: 'jiangsu',
+  main2Hd: 'jiangsu',
+  backup2: 'jiangsu',
+  backup2Hd: 'jiangsu',
+  jiangsuOut: 'jiangsu',
+  cctv1: 'cctv',
+  cctv2: 'cctv',
+  other1: 'other',
+  other2: 'other',
+  huaian: 'huaian',
+  backhaul: 'backhaul'
+};
+
+const FREQ_GROUP_IDS = {
+  zhongyi: ['371'],
+  cctv: ['371', '379', '387'],
+  other: ['387', '395'],
+  huaian: ['387'],
+  jiangsu: ['395'],
+  backhaul: ['371', '379', '387', '395']
+};
+
+/* 画面格定义：与 public/js/model.js 的 32 个格子保持一致（《布局示意.xlsx》Sheet2） */
 const TILE_DEFS = [
-  { key: 'main1', label: '中一主路信源', group: 'main' },
-  { key: 'main2', label: '江苏卫视主路信源', group: 'main' },
-  { key: 'backup1', label: '中一备路信源', group: 'backup' },
-  { key: 'backup2', label: '江苏卫视备路信源', group: 'backup' },
-  { key: 'lsMain', label: '涟水综合主路信源', group: 'main' },
-  { key: 'lsBackup', label: '涟水综合备路信源', group: 'backup' },
-  { key: 'stb1', label: '机顶盒中一', group: 'stb' },
-  { key: 'stb2', label: '机顶盒江苏卫视', group: 'stb' },
-  { key: 'stb3', label: '机顶盒涟水综合', group: 'stb' },
-  { key: 'stbIp', label: 'IP机顶盒中一', group: 'stb' },
-  { key: 'sat1', label: '中一卫星', group: 'sat' },
-  { key: 'sat2', label: '江苏卫视卫星', group: 'sat' },
-  { key: 'monitor', label: '信源监控', group: 'monitor' },
-  { key: 'programMini', label: '中一', group: 'mini' },
-  { key: 'cctv1', label: '播出路其他CCTV', group: 'delivery' },
-  { key: 'cctv2', label: '播出路其他CCTV', group: 'delivery' },
-  { key: 'mainCenter', label: '主路中一', group: 'main' },
+  { key: 'main1', label: '中一标清主路信源', group: 'main' },
+  { key: 'main1Hd', label: '中一高清主路信源', group: 'main' },
+  { key: 'main2', label: '江苏卫视标清主路信源', group: 'main' },
+  { key: 'main2Hd', label: '江苏卫视高清主路信源', group: 'main' },
+  { key: 'mainCenter', label: '中一主路', group: 'main' },
   { key: 'program', label: '播出路中一', group: 'fill' },
   { key: 'backupCenter', label: '备路中一', group: 'backup' },
   { key: 'backupMosaic', label: '备路多画面', group: 'backup' },
+  { key: 'backup1', label: '中一标清备路信源', group: 'backup' },
+  { key: 'backup1Hd', label: '中一高清备路信源', group: 'backup' },
+  { key: 'backup2', label: '江苏卫视标清备路信源', group: 'backup' },
+  { key: 'backup2Hd', label: '江苏卫视高清备路信源', group: 'backup' },
+  { key: 'lsMain', label: '涟水综合标清主路信源', group: 'main' },
+  { key: 'lsBackupHd1', label: '涟水综合高清备路信源', group: 'backup' },
+  { key: 'lsBackup', label: '涟水综合标清备路信源', group: 'backup' },
+  { key: 'lsBackupHd2', label: '涟水综合高清备路信源', group: 'backup' },
+  { key: 'sat1', label: '中一卫星', group: 'sat' },
+  { key: 'sat2', label: '江苏卫视卫星', group: 'sat' },
+  { key: 'monitor', label: '信源监控', group: 'monitor' },
+  { key: 'programMini', label: '播出路中一', group: 'fill' },
+  { key: 'cctv1', label: '播出路其他CCTV', group: 'delivery' },
+  { key: 'other1', label: '播出路其他频道', group: 'delivery' },
   { key: 'hd', label: '播出路高清频道', group: 'delivery' },
   { key: 'otherSat', label: '播出路其他卫视', group: 'delivery' },
-  { key: 'other1', label: '播出路其他频道', group: 'delivery' },
+  { key: 'cctv2', label: '播出路其他CCTV', group: 'delivery' },
   { key: 'other2', label: '播出路其他频道', group: 'delivery' },
   { key: 'pay', label: '播出路付费频道', group: 'delivery' },
   { key: 'huaian', label: '播出路淮安综合', group: 'delivery' },
   { key: 'lianshuiOut', label: '播出路涟水综合', group: 'delivery' },
-  { key: 'switch', label: '倒换状态', group: 'switch' },
+  { key: 'switch', label: '倒换状态 通道1', group: 'switch' },
   { key: 'jiangsuOut', label: '播出路江苏卫视', group: 'fill' },
   { key: 'backhaul', label: '市公司回传', group: 'delivery' }
 ];
@@ -65,6 +100,7 @@ const RANDOM_SETS = [
 
 const state = {
   faults: { main: false, backup: false, satellite: false },
+  frequencies: { main: [], backup: [] },
   output: 'main',
   switches: { a: 'main', b: 'main' },
   outages: {
@@ -89,6 +125,10 @@ let nextClientId = 1;
 function publicState() {
   return {
     faults: { ...state.faults },
+    frequencies: {
+      main: [...state.frequencies.main],
+      backup: [...state.frequencies.backup]
+    },
     output: state.output,
     switches: { ...state.switches },
     outages: {
@@ -107,6 +147,22 @@ function activeFaultLabels(faults) {
   return Object.keys(FAULT_LABELS)
     .filter((key) => faults[key])
     .map((key) => FAULT_LABELS[key]);
+}
+
+function freqListOf(path) {
+  const list = state.frequencies[path];
+  return Array.isArray(list) ? list : [];
+}
+
+function freqHit(list, group) {
+  if (!group) return false;
+  const ids = FREQ_GROUP_IDS[group];
+  if (!ids) return false;
+  return ids.some((id) => list.indexOf(id) >= 0);
+}
+
+function freqGroupOf(def) {
+  return FREQ_TILE_GROUPS[def.key] || null;
 }
 
 function pushLog(actor, text) {
@@ -141,31 +197,42 @@ function isOutputBroken() {
 
 function tileBad(def) {
   const f = state.faults;
+  const outPath = state.output === 'backup' ? 'backup' : 'main';
+  const outFreq = freqListOf(outPath);
+  const mainFreq = freqListOf('main');
+  const backupFreq = freqListOf('backup');
+  const group = freqGroupOf(def);
+  const outBroken = outPath === 'main' ? !!f.main : !!f.backup;
+  const mainBroken = !!f.main;
+  const backupBroken = !!f.backup;
+  const outSourceOk = !outBroken && !freqHit(outFreq, group);
+  const mainSourceOk = !mainBroken && !freqHit(mainFreq, group);
+  const backupSourceOk = !backupBroken && !freqHit(backupFreq, group);
+  const anyFreqActive = mainFreq.length > 0 || backupFreq.length > 0;
+
   switch (def.group) {
     case 'main':
-      return !!f.main;
+      return !mainSourceOk;
     case 'backup':
-      return !!f.backup;
+      return !backupSourceOk;
     case 'sat':
       return !!f.satellite;
     case 'delivery':
-      return isOutputBroken();
+      // 市公司回传：主路或备路任一频点故障即异常
+      return !outSourceOk || (group === 'backhaul' && anyFreqActive);
     case 'fill':
-      // 最终有备路/卫星垫播时不算故障；三路全断或备路输出中断才计入
-      if (state.output === 'main') return !!(f.main && f.backup && f.satellite);
-      return !!f.backup;
+      if (outSourceOk) return false;
+      if (outPath === 'main') return !backupSourceOk && !!f.satellite;
+      return true;
     case 'stb':
-      // 机顶盒最终有垫播时不算故障；涟水在备路垫播异常时才算
-      if (state.output === 'main') {
-        if (!f.main || !f.backup) return false;
-        if (!f.satellite) return def.key === 'stb3';
-        return true;
-      }
-      return !!f.backup;
+      if (outSourceOk) return false;
+      if (outPath !== 'main') return true;
+      if (def.key === 'stb3') return !backupSourceOk;
+      return !backupSourceOk && !!f.satellite;
     case 'mini':
-      return state.output === 'main'
-        ? !!(f.main && f.backup && f.satellite)
-        : !!f.backup;
+      if (outSourceOk) return false;
+      if (outPath === 'main') return !backupSourceOk && !!f.satellite;
+      return true;
     default:
       return false;
   }
@@ -211,15 +278,20 @@ function touchState() {
 }
 
 function computeOutages() {
-  if (state.output === 'main') {
-    return {
-      zhongyi: !!(state.faults.main && state.faults.backup && state.faults.satellite),
-      others: !!state.faults.main
-    };
-  }
+  const f = state.faults;
+  const outPath = state.output === 'backup' ? 'backup' : 'main';
+  const outFreq = freqListOf(outPath);
+  const mainFreq = freqListOf('main');
+  const backupFreq = freqListOf('backup');
+  const outBroken = outPath === 'main' ? !!f.main : !!f.backup;
+  const zhongyiOutBroken = outBroken || freqHit(outFreq, 'zhongyi');
+  const mainZhongyiBroken = !!f.main || freqHit(mainFreq, 'zhongyi');
+  const backupZhongyiBroken = !!f.backup || freqHit(backupFreq, 'zhongyi');
   return {
-    zhongyi: !!state.faults.backup,
-    others: !!state.faults.backup
+    zhongyi: outPath === 'main'
+      ? mainZhongyiBroken && backupZhongyiBroken && !!f.satellite
+      : zhongyiOutBroken,
+    others: outBroken || outFreq.length > 0
   };
 }
 
@@ -413,9 +485,31 @@ async function handleApi(req, res, pathname) {
   const actor = sanitizeRole(body.role);
   const logActor = actor === 'other' ? 'system' : actor;
 
+  if (pathname === '/api/fault/frequency') {
+    const target = body.path === 'backup' ? 'backup' : body.path === 'main' ? 'main' : null;
+    if (!target) {
+      sendJson(res, 400, { ok: false, error: '请选择主路或备路' });
+      return;
+    }
+    const list = FREQ.normalize(body.frequencies);
+    state.frequencies[target] = list;
+    refreshOutages();
+    syncScreenEvents();
+    const pathName = target === 'main' ? '主路' : '备路';
+    const text = list.length
+      ? pathName + '频点故障：' + list.map((id) => FREQ.short(id)).join('、')
+      : '清除' + pathName + '频点故障';
+    pushLog(logActor, text);
+    touchState();
+    broadcastState();
+    sendJson(res, 200, { ok: true, state: publicState(), message: text });
+    return;
+  }
+
   if (pathname === '/api/fault/random') {
     const next = randomFaultSet();
     state.faults = { ...next };
+    state.frequencies = { main: [], backup: [] };
     refreshOutages();
     syncScreenEvents();
     const labels = activeFaultLabels(next);
@@ -438,6 +532,7 @@ async function handleApi(req, res, pathname) {
       return;
     }
     state.faults = next;
+    state.frequencies = { main: [], backup: [] };
     refreshOutages();
     syncScreenEvents();
     pushLog(logActor, '设置指定故障：' + activeFaultLabels(next).join('、'));
@@ -509,6 +604,7 @@ async function handleApi(req, res, pathname) {
 
   if (pathname === '/api/reset') {
     state.faults = { main: false, backup: false, satellite: false };
+    state.frequencies = { main: [], backup: [] };
     state.output = 'main';
     state.switches = { a: 'main', b: 'main' };
     state.outages = {

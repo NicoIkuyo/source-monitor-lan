@@ -22,6 +22,12 @@
   const modalApply = $('#modalApply');
   const modalTip = $('#modalTip');
   const faultCheckboxes = Array.from(document.querySelectorAll('#faultOptions input'));
+  const freqKeys = {
+    main: $('#freqKeysMain'),
+    backup: $('#freqKeysBackup')
+  };
+  const freqLegend = $('#freqLegend');
+  const freqDefs = window.SourceFrequency ? window.SourceFrequency.DEFS : [];
 
   let currentState = null;
   let currentPresence = null;
@@ -58,6 +64,7 @@
     U.renderFaultChips(faultChips, state);
     impact.textContent = M.impactText(state);
     U.renderLog(logList, state.log);
+    syncFreqKeys(state);
 
     if (!modalLayer.hidden) syncModalMeta();
     updatePeerHint();
@@ -81,6 +88,67 @@
     modalOut.textContent = state && state.output === 'backup' ? '备路' : '主路';
     modalCh.textContent = state && state.output === 'backup' ? '通道2' : '通道1';
   }
+
+  function freqList(state, path) {
+    const list = state && state.frequencies ? state.frequencies[path] : null;
+    return Array.isArray(list) ? list : [];
+  }
+
+  function syncFreqKeys(state) {
+    for (const path of ['main', 'backup']) {
+      const box = freqKeys[path];
+      if (!box) continue;
+      const active = freqList(state, path);
+      box.querySelectorAll('.freq-key').forEach((btn) => {
+        const on = active.indexOf(btn.dataset.freq) >= 0;
+        btn.classList.toggle('is-on', on);
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    }
+  }
+
+  function buildFreqKeys() {
+    for (const path of ['main', 'backup']) {
+      const box = freqKeys[path];
+      if (!box) continue;
+      box.innerHTML = freqDefs.map((def) =>
+        '<button class="freq-key" type="button" data-path="' + path + '" data-freq="' + def.id + '"' +
+          ' aria-pressed="false" title="' + def.channels.join('、') + ' → ' + def.tiles.join('、') + '">' +
+          '<span class="freq-key-name">' + def.name + '</span>' +
+          '<span class="freq-key-count">' + def.channels.length + ' 个频道</span>' +
+        '</button>'
+      ).join('');
+      box.addEventListener('click', (event) => {
+        const btn = event.target.closest('.freq-key');
+        if (btn) toggleFreq(btn.dataset.path, btn.dataset.freq);
+      });
+    }
+    if (freqLegend) {
+      freqLegend.innerHTML = freqDefs.map((def) =>
+        '<div class="freq-legend-item">' +
+          '<span class="freq-legend-name">' + def.name + '</span>' +
+          '<span class="freq-legend-channels">频道：' + def.channels.join('、') + '</span>' +
+          '<span class="freq-legend-tiles">画面格：' + def.tiles.join('、') + '</span>' +
+        '</div>'
+      ).join('');
+    }
+  }
+
+  async function toggleFreq(path, id) {
+    if (!currentState) return;
+    const active = freqList(currentState, path);
+    const next = active.indexOf(id) >= 0
+      ? active.filter((item) => item !== id)
+      : active.concat(id);
+    try {
+      const data = await net.post('/api/fault/frequency', { path, frequencies: next });
+      U.toast(data.message);
+    } catch (err) {
+      U.toast(err.message, 'error');
+    }
+  }
+
+  buildFreqKeys();
 
   function openModal() {
     lastFocused = document.activeElement;

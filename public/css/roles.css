@@ -151,10 +151,11 @@
   color: #8fa4a7;
 }
 
-.fault-grid {
+.fault-detail-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
   gap: 16px;
+  margin-top: 16px;
 }
 
 .action-stack { display: flex; flex-direction: column; gap: 10px; }
@@ -247,6 +248,201 @@
 .log-actor.system { color: #8fa4a7; }
 .log-text { color: #a9bcc0; line-height: 1.5; overflow-wrap: anywhere; }
 .log-empty { padding: 10px 0; font-size: 11.5px; color: #5c7377; }
+
+/* --------------------------------------------------------------------------
+   故障生成：整路 / 按频点
+   -------------------------------------------------------------------------- */
+
+.fault-builder {
+  display: grid;
+  grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+  gap: 28px;
+  align-items: stretch;
+}
+.fault-builder-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.builder-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 2px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  color: #d3e4e3;
+}
+.builder-label > span:first-child::before,
+.freq-subhead h4::before {
+  content: "";
+  display: inline-block;
+  width: 3px;
+  height: 11px;
+  margin-right: 8px;
+  border-radius: 2px;
+  vertical-align: -1px;
+}
+.builder-label > span:first-child::before { background: var(--blue-2); }
+.builder-label-en {
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: .16em;
+  color: #5d7d84;
+}
+.fault-builder-actions .btn-xl { height: 52px; font-size: 14px; }
+.fault-builder-actions .tiny-note { margin: 2px 0 0; }
+
+.freq-subsection {
+  min-width: 0;
+  padding-left: 26px;
+  border-left: 1px solid #1a2b30;
+}
+.freq-subhead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.freq-subhead h4 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  color: #d3e4e3;
+}
+.freq-subhead h4::before { background: var(--red); }
+.freq-desc {
+  margin: 6px 0 12px;
+  font-size: 11px;
+  line-height: 1.65;
+  color: #7f9598;
+}
+.freq-paths {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.freq-path {
+  min-width: 0;
+  padding: 11px 12px 12px;
+  border: 1px solid #22373d;
+  border-radius: 12px;
+  background:
+    linear-gradient(180deg, rgba(18, 30, 33, .82), rgba(9, 16, 18, .68));
+}
+.freq-path-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.freq-path-name {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  color: #cfe6e3;
+}
+.freq-path-note {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: .14em;
+  color: #5d7d84;
+  white-space: nowrap;
+}
+.freq-keys {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+.freq-key {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 9px 2px 8px;
+  border: 1px solid #2a3d43;
+  border-radius: 9px;
+  background: linear-gradient(180deg, #101a1d, #0a1214);
+  color: #9fb6b9;
+  font-family: var(--font);
+  cursor: pointer;
+  transition: border-color .18s, background .18s, color .18s, box-shadow .18s;
+}
+.freq-key:hover {
+  border-color: #3d5a63;
+  color: #d7ecea;
+}
+.freq-key:focus-visible {
+  outline: 2px solid var(--blue-2);
+  outline-offset: 2px;
+}
+.freq-key-name {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  white-space: nowrap;
+}
+.freq-key-count {
+  font-size: 10px;
+  letter-spacing: .04em;
+  color: #71898d;
+  white-space: nowrap;
+}
+.freq-key.is-on {
+  border-color: rgba(255, 90, 95, .55);
+  background: linear-gradient(180deg, rgba(255, 90, 95, .16), rgba(255, 90, 95, .05));
+  color: #ffb3ae;
+  box-shadow: 0 0 16px rgba(255, 90, 95, .18), inset 0 1px 0 rgba(255, 255, 255, .04);
+}
+.freq-key.is-on .freq-key-count { color: #d98a86; }
+
+.freq-legend {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px dashed #1a2b30;
+}
+.freq-legend-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
+  padding: 11px 13px 12px;
+  border: 1px solid #1a2b30;
+  border-radius: 10px;
+  background: rgba(7, 13, 15, .38);
+  font-size: 11px;
+  line-height: 1.55;
+}
+.freq-legend-name {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border: 1px solid rgba(46, 157, 222, .25);
+  border-radius: 5px;
+  background: rgba(46, 157, 222, .08);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: #8fd0c8;
+  letter-spacing: .04em;
+}
+.freq-legend-channels { color: #a3b9bd; overflow-wrap: anywhere; }
+.freq-legend-tiles { color: #8ba5a9; overflow-wrap: anywhere; }
+.chip-freq {
+  border-color: rgba(240, 180, 41, .4);
+  background: rgba(240, 180, 41, .1);
+  color: #f0c674;
+}
 
 /* --------------------------------------------------------------------------
    信号切换端
@@ -602,7 +798,15 @@
    -------------------------------------------------------------------------- */
 
 @media (max-width: 1160px) {
-  .fault-grid { grid-template-columns: 1fr; }
+  .fault-detail-grid { grid-template-columns: 1fr; }
+  .fault-builder { grid-template-columns: 1fr; gap: 18px; }
+  .freq-subsection {
+    padding-left: 0;
+    padding-top: 16px;
+    border-left: none;
+    border-top: 1px dashed #1a2b30;
+  }
+  .freq-legend { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .switch-deck { grid-template-columns: 1fr; }
   .switch-secondary {
     padding-left: 0;
@@ -630,6 +834,11 @@
   .role-cards { grid-template-columns: 1fr; }
   .role-card { min-height: 230px; }
   .server-meta { flex-wrap: wrap; }
+}
+
+@media (max-width: 700px) {
+  .freq-paths { grid-template-columns: 1fr; }
+  .freq-legend { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 640px) {

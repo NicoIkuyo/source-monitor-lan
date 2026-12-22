@@ -88,7 +88,10 @@
       el.innerHTML = '<span class="chip ok">无故障</span>';
       return;
     }
-    el.innerHTML = labels.map((label) => '<span class="chip">' + escapeHtml(label) + '</span>').join('');
+    el.innerHTML = labels.map((label) => {
+      const isFreq = label.indexOf('频点') >= 0;
+      return '<span class="chip' + (isFreq ? ' chip-freq' : '') + '">' + escapeHtml(label) + '</span>';
+    }).join('');
   }
 
   let toastTimer = null;

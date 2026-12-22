@@ -379,11 +379,11 @@
   display: none;
 }
 
-/* ---------- 按《布局示意.xlsx》：30 列 × 15 行，单元格 16:9 ---------- */
+/* ---------- 按《布局示意.xlsx》Sheet2：48 列 × 24 行，单元格 16:9 ---------- */
 .switch-main .wall {
   display: grid;
-  grid-template-columns: repeat(30, 1fr);
-  grid-template-rows: repeat(15, 1fr);
+  grid-template-columns: repeat(48, 1fr);
+  grid-template-rows: repeat(24, 1fr);
   gap: 0;
   padding: 0;
   aspect-ratio: 32 / 9;
@@ -397,7 +397,9 @@
 .switch-main .wall .tile-label {
   padding: 1px;
   font-size: clamp(5.5px, 25cqh, 13.5px);
+  text-wrap: balance;
 }
+.switch-main .wall .tile-name { white-space: pre-line; }
 .switch-main .wall .tile--lg .tile-label {
   font-size: clamp(6.5px, 30cqh, 16.5px);
 }

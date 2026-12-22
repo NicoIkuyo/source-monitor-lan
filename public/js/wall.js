@@ -4,7 +4,7 @@
 
   const TILES = window.SourceModel.TILES;
   const CCTV1_TILES = new Set([
-    'main1', 'backup1', 'stb1', 'stbIp', 'sat1',
+    'main1', 'main1Hd', 'backup1', 'backup1Hd', 'sat1',
     'programMini', 'mainCenter', 'program', 'backupCenter'
   ]);
   const mediaItems = [];
@@ -47,7 +47,8 @@
         '<span class="tile-dot"></span>' +
         '<span class="tile-label"><span class="tile-name"></span><span class="tile-suffix" hidden></span></span>' +
         (def.sub ? '<span class="tile-sub">' + def.sub + '</span>' : '');
-      el.querySelector('.tile-name').textContent = def.label;
+      const nameEl = el.querySelector('.tile-name');
+      nameEl.textContent = def.lines ? def.lines.join('\n') : def.label;
 
       if (media) {
         const canvas = el.querySelector('.tile-media');
