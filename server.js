@@ -21,19 +21,21 @@ const FAULT_LABELS = {
 
 /* 频点 → 画面格分组（与 public/js/model.js 保持一致） */
 const FREQ_TILE_GROUPS = {
-  main1: 'zhongyi',
-  main1Hd: 'zhongyi',
-  mainCenter: 'zhongyi',
-  backup1: 'zhongyi',
-  backup1Hd: 'zhongyi',
-  backupCenter: 'zhongyi',
-  programMini: 'zhongyi',
-  program: 'zhongyi',
-  main2: 'jiangsu',
-  main2Hd: 'jiangsu',
-  backup2: 'jiangsu',
-  backup2Hd: 'jiangsu',
-  jiangsuOut: 'jiangsu',
+  main1: 'zhongyiSd',
+  backup1: 'zhongyiSd',
+  program: 'zhongyiSd',
+  programMini: 'zhongyiSd',
+  main1Hd: 'zhongyiHd',
+  backup1Hd: 'zhongyiHd',
+  hd: 'zhongyiHd',
+  main2: 'jiangsuSd',
+  backup2: 'jiangsuSd',
+  jiangsuOut: 'jiangsuSd',
+  main2Hd: 'jiangsuHd',
+  backup2Hd: 'jiangsuHd',
+  lsMain: 'lianshuiSd',
+  lsBackup: 'lianshuiSd',
+  lianshuiOut: 'lianshuiSd',
   cctv1: 'cctv',
   cctv2: 'cctv',
   other1: 'other',
@@ -43,12 +45,15 @@ const FREQ_TILE_GROUPS = {
 };
 
 const FREQ_GROUP_IDS = {
-  zhongyi: ['371'],
+  zhongyiSd: ['371'],
+  zhongyiHd: ['482'],
+  jiangsuSd: ['395'],
+  jiangsuHd: ['283'],
+  lianshuiSd: ['403'],
   cctv: ['371', '379', '387'],
   other: ['387', '395'],
   huaian: ['387'],
-  jiangsu: ['395'],
-  backhaul: ['371', '379', '387', '395']
+  backhaul: ['371', '379', '387', '395', '403']
 };
 
 /* 画面格定义：与 public/js/model.js 的 32 个格子保持一致（《布局示意.xlsx》Sheet2） */
@@ -66,9 +71,9 @@ const TILE_DEFS = [
   { key: 'backup2', label: '江苏卫视标清备路信源', group: 'backup' },
   { key: 'backup2Hd', label: '江苏卫视高清备路信源', group: 'backup' },
   { key: 'lsMain', label: '涟水综合标清主路信源', group: 'main' },
-  { key: 'lsBackupHd1', label: '涟水综合高清备路信源', group: 'backup' },
+  { key: 'lsMainHd', label: '涟水综合高清主路信源', group: 'main' },
   { key: 'lsBackup', label: '涟水综合标清备路信源', group: 'backup' },
-  { key: 'lsBackupHd2', label: '涟水综合高清备路信源', group: 'backup' },
+  { key: 'lsBackupHd', label: '涟水综合高清备路信源', group: 'backup' },
   { key: 'sat1', label: '中一卫星', group: 'sat' },
   { key: 'sat2', label: '江苏卫视卫星', group: 'sat' },
   { key: 'monitor', label: '信源监控', group: 'monitor' },
@@ -89,6 +94,8 @@ const TILE_DEFS = [
 
 const tileState = Object.create(null);
 const tileSince = Object.create(null);
+const tileFreqCaused = Object.create(null);
+const freqSince = { main: Object.create(null), backup: Object.create(null) };
 
 const RANDOM_SETS = [
   { main: true, backup: false, satellite: false },
@@ -191,6 +198,62 @@ function pushScreenLog(entry) {
   if (state.screenLog.length > MAX_SCREEN_LOG) state.screenLog.length = MAX_SCREEN_LOG;
 }
 
+function frequencyChannelsForId(id) {
+  const def = FREQ.DEFS.find((item) => item.id === id);
+  return def ? def.channels : [];
+}
+
+/* 频点故障在切换端按“具体频道”记录；恢复时沿用频点开始故障的时间 */
+function applyFrequencies(next) {
+  const now = Date.now();
+  for (const pathKey of ['main', 'backup']) {
+    const previous = state.frequencies[pathKey] || [];
+    const nextList = Array.isArray(next[pathKey]) ? next[pathKey] : [];
+    for (const id of previous) {
+      if (nextList.indexOf(id) >= 0) continue;
+      const since = freqSince[pathKey][id] || null;
+      delete freqSince[pathKey][id];
+      const channels = frequencyChannelsForId(id);
+      const seconds = since ? Math.max(0, Math.floor((now - since) / 1000)) : 0;
+      /* 倒序入栈，让 screenLog 中频道按表格从上到下的顺序显示 */
+      for (let index = channels.length - 1; index >= 0; index -= 1) {
+        const channel = channels[index];
+        pushScreenLog({
+          ts: now,
+          actor: 'screen',
+          type: 'recover',
+          key: 'freq:' + pathKey + ':' + id + ':' + channel,
+          frequency: id,
+          path: pathKey,
+          channel,
+          text: channel + ' 恢复' + (since
+            ? '（故障 ' + clockText(since) + '，持续 ' + durationText(seconds) + '）'
+            : '')
+        });
+      }
+    }
+    for (const id of nextList) {
+      if (previous.indexOf(id) >= 0) continue;
+      freqSince[pathKey][id] = now;
+      const channels = frequencyChannelsForId(id);
+      for (let index = channels.length - 1; index >= 0; index -= 1) {
+        const channel = channels[index];
+        pushScreenLog({
+          ts: now,
+          actor: 'screen',
+          type: 'fault',
+          key: 'freq:' + pathKey + ':' + id + ':' + channel,
+          frequency: id,
+          path: pathKey,
+          channel,
+          text: channel + ' 故障'
+        });
+      }
+    }
+    state.frequencies[pathKey] = nextList.slice();
+  }
+}
+
 function isOutputBroken() {
   return state.output === 'main' ? !!state.faults.main : !!state.faults.backup;
 }
@@ -208,7 +271,7 @@ function tileBad(def) {
   const outSourceOk = !outBroken && !freqHit(outFreq, group);
   const mainSourceOk = !mainBroken && !freqHit(mainFreq, group);
   const backupSourceOk = !backupBroken && !freqHit(backupFreq, group);
-  const anyFreqActive = mainFreq.length > 0 || backupFreq.length > 0;
+  const anyFreqHit = freqHit(mainFreq, group) || freqHit(backupFreq, group);
 
   switch (def.group) {
     case 'main':
@@ -218,8 +281,8 @@ function tileBad(def) {
     case 'sat':
       return !!f.satellite;
     case 'delivery':
-      // 市公司回传：主路或备路任一频点故障即异常
-      return !outSourceOk || (group === 'backhaul' && anyFreqActive);
+      // 市公司回传：主路或备路任一“影响画面格含市公司回传”的频点故障即异常
+      return !outSourceOk || (group === 'backhaul' && anyFreqHit);
     case 'fill':
       if (outSourceOk) return false;
       if (outPath === 'main') return !backupSourceOk && !!f.satellite;
@@ -238,6 +301,28 @@ function tileBad(def) {
   }
 }
 
+/* 当前频点故障中，命中该画面格所在频点分组的频点 id */
+function activeFrequencyIdsForTile(def) {
+  const group = freqGroupOf(def);
+  if (!group) return [];
+  const allowed = FREQ_GROUP_IDS[group] || [];
+  const outPath = state.output === 'backup' ? 'backup' : 'main';
+  const mainFreq = freqListOf('main');
+  const backupFreq = freqListOf('backup');
+  const outFreq = outPath === 'main' ? mainFreq : backupFreq;
+  let pool;
+  if (def.group === 'main') pool = mainFreq;
+  else if (def.group === 'backup') pool = backupFreq;
+  else if (def.group === 'delivery') pool = group === 'backhaul' ? mainFreq.concat(backupFreq) : outFreq;
+  else if (def.group === 'fill' || def.group === 'stb' || def.group === 'mini') pool = outFreq;
+  else return [];
+  const ids = [];
+  for (const id of pool) {
+    if (allowed.indexOf(id) >= 0 && ids.indexOf(id) < 0) ids.push(id);
+  }
+  return ids;
+}
+
 /* 每次故障/输出变化后，按每个画面格的最终状态记录故障、恢复 */
 function syncScreenEvents() {
   const now = Date.now();
@@ -248,26 +333,37 @@ function syncScreenEvents() {
     if (bad && !previous) {
       tileState[def.key] = true;
       tileSince[def.key] = now;
-      pushScreenLog({
-        ts: now,
-        actor: 'screen',
-        type: 'fault',
-        key: def.key,
-        text: def.label + ' 故障'
-      });
+      const freqIds = activeFrequencyIdsForTile(def);
+      if (freqIds.length) {
+        /* 频点故障的故障/恢复由 applyFrequencies 按频道记录，画面格记录不再重复 */
+        tileFreqCaused[def.key] = true;
+      } else {
+        delete tileFreqCaused[def.key];
+        pushScreenLog({
+          ts: now,
+          actor: 'screen',
+          type: 'fault',
+          key: def.key,
+          text: def.label + ' 故障'
+        });
+      }
     } else if (!bad && previous) {
       const since = tileSince[def.key];
       const seconds = since ? Math.max(0, Math.floor((now - since) / 1000)) : 0;
       tileState[def.key] = false;
       delete tileSince[def.key];
-      pushScreenLog({
-        ts: now,
-        actor: 'screen',
-        type: 'recover',
-        key: def.key,
-        text: def.label + ' 恢复'
-          + (since ? '（故障 ' + clockText(since) + '，持续 ' + durationText(seconds) + '）' : '')
-      });
+      const wasFreqCaused = !!tileFreqCaused[def.key];
+      delete tileFreqCaused[def.key];
+      if (!wasFreqCaused) {
+        pushScreenLog({
+          ts: now,
+          actor: 'screen',
+          type: 'recover',
+          key: def.key,
+          text: def.label + ' 恢复'
+            + (since ? '（故障 ' + clockText(since) + '，持续 ' + durationText(seconds) + '）' : '')
+        });
+      }
     }
   }
 }
@@ -284,9 +380,9 @@ function computeOutages() {
   const mainFreq = freqListOf('main');
   const backupFreq = freqListOf('backup');
   const outBroken = outPath === 'main' ? !!f.main : !!f.backup;
-  const zhongyiOutBroken = outBroken || freqHit(outFreq, 'zhongyi');
-  const mainZhongyiBroken = !!f.main || freqHit(mainFreq, 'zhongyi');
-  const backupZhongyiBroken = !!f.backup || freqHit(backupFreq, 'zhongyi');
+  const zhongyiOutBroken = outBroken || freqHit(outFreq, 'zhongyiSd');
+  const mainZhongyiBroken = !!f.main || freqHit(mainFreq, 'zhongyiSd');
+  const backupZhongyiBroken = !!f.backup || freqHit(backupFreq, 'zhongyiSd');
   return {
     zhongyi: outPath === 'main'
       ? mainZhongyiBroken && backupZhongyiBroken && !!f.satellite
@@ -492,7 +588,9 @@ async function handleApi(req, res, pathname) {
       return;
     }
     const list = FREQ.normalize(body.frequencies);
-    state.frequencies[target] = list;
+    const next = { main: [...state.frequencies.main], backup: [...state.frequencies.backup] };
+    next[target] = list;
+    applyFrequencies(next);
     refreshOutages();
     syncScreenEvents();
     const pathName = target === 'main' ? '主路' : '备路';
@@ -509,7 +607,7 @@ async function handleApi(req, res, pathname) {
   if (pathname === '/api/fault/random') {
     const next = randomFaultSet();
     state.faults = { ...next };
-    state.frequencies = { main: [], backup: [] };
+    applyFrequencies({ main: [], backup: [] });
     refreshOutages();
     syncScreenEvents();
     const labels = activeFaultLabels(next);
@@ -532,7 +630,7 @@ async function handleApi(req, res, pathname) {
       return;
     }
     state.faults = next;
-    state.frequencies = { main: [], backup: [] };
+    applyFrequencies({ main: [], backup: [] });
     refreshOutages();
     syncScreenEvents();
     pushLog(logActor, '设置指定故障：' + activeFaultLabels(next).join('、'));
@@ -604,7 +702,7 @@ async function handleApi(req, res, pathname) {
 
   if (pathname === '/api/reset') {
     state.faults = { main: false, backup: false, satellite: false };
-    state.frequencies = { main: [], backup: [] };
+    applyFrequencies({ main: [], backup: [] });
     state.output = 'main';
     state.switches = { a: 'main', b: 'main' };
     state.outages = {

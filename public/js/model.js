@@ -17,9 +17,9 @@
     { key: 'backup2',       label: '江苏卫视标清备路信源', area: '3 / 5 / 5 / 7',     group: 'backup', lines: ['江苏卫视标清', '备路信源'] },
     { key: 'backup2Hd',     label: '江苏卫视高清备路信源', area: '3 / 7 / 5 / 9',     group: 'backup', lines: ['江苏卫视高清', '备路信源'] },
     { key: 'lsMain',        label: '涟水综合标清主路信源', area: '5 / 1 / 7 / 3',     group: 'main', lines: ['涟水综合标清', '主路信源'] },
-    { key: 'lsBackupHd1',   label: '涟水综合高清备路信源', area: '5 / 3 / 7 / 5',     group: 'backup', lines: ['涟水综合高清', '备路信源'] },
+    { key: 'lsMainHd',      label: '涟水综合高清主路信源', area: '5 / 3 / 7 / 5',     group: 'main',   lines: ['涟水综合高清', '主路信源'] },
     { key: 'lsBackup',      label: '涟水综合标清备路信源', area: '5 / 5 / 7 / 7',     group: 'backup', lines: ['涟水综合标清', '备路信源'] },
-    { key: 'lsBackupHd2',   label: '涟水综合高清备路信源', area: '5 / 7 / 7 / 9',     group: 'backup', lines: ['涟水综合高清', '备路信源'] },
+    { key: 'lsBackupHd',    label: '涟水综合高清备路信源', area: '5 / 7 / 7 / 9',     group: 'backup', lines: ['涟水综合高清', '备路信源'] },
     { key: 'sat1',          label: '中一卫星',             area: '7 / 1 / 9 / 3',     group: 'sat' },
     { key: 'sat2',          label: '江苏卫视卫星',         area: '7 / 3 / 9 / 5',     group: 'sat' },
     { key: 'monitor',       label: '信源监控',             area: '7 / 5 / 9 / 9',     kind: 'monitor' },
@@ -46,19 +46,21 @@
 
   /* 频点 → 画面格分组（《重要频点故障模式.xlsx》） */
   const FREQ_TILE_GROUPS = {
-    main1: 'zhongyi',
-    main1Hd: 'zhongyi',
-    mainCenter: 'zhongyi',
-    backup1: 'zhongyi',
-    backup1Hd: 'zhongyi',
-    backupCenter: 'zhongyi',
-    programMini: 'zhongyi',
-    program: 'zhongyi',
-    main2: 'jiangsu',
-    main2Hd: 'jiangsu',
-    backup2: 'jiangsu',
-    backup2Hd: 'jiangsu',
-    jiangsuOut: 'jiangsu',
+    main1: 'zhongyiSd',
+    backup1: 'zhongyiSd',
+    program: 'zhongyiSd',
+    programMini: 'zhongyiSd',
+    main1Hd: 'zhongyiHd',
+    backup1Hd: 'zhongyiHd',
+    hd: 'zhongyiHd',
+    main2: 'jiangsuSd',
+    backup2: 'jiangsuSd',
+    jiangsuOut: 'jiangsuSd',
+    main2Hd: 'jiangsuHd',
+    backup2Hd: 'jiangsuHd',
+    lsMain: 'lianshuiSd',
+    lsBackup: 'lianshuiSd',
+    lianshuiOut: 'lianshuiSd',
     cctv1: 'cctv',
     cctv2: 'cctv',
     other1: 'other',
@@ -68,12 +70,15 @@
   };
 
   const FREQ_GROUP_IDS = {
-    zhongyi: ['371'],
+    zhongyiSd: ['371'],
+    zhongyiHd: ['482'],
+    jiangsuSd: ['395'],
+    jiangsuHd: ['283'],
+    lianshuiSd: ['403'],
     cctv: ['371', '379', '387'],
     other: ['387', '395'],
     huaian: ['387'],
-    jiangsu: ['395'],
-    backhaul: ['371', '379', '387', '395']
+    backhaul: ['371', '379', '387', '395', '403']
   };
 
   function freqListOf(state, path) {
